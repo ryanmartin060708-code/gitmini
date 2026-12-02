@@ -1,0 +1,11 @@
+.venv/
+.cache/
+.npm-cache/
+node_modules/
+dist/
+__pycache__/
+.pytest_cache/
+*.egg-info/
+*.tsbuildinfo
+test-results/
+playwright-report/
