@@ -13,56 +13,118 @@ A working Git-inspired version control system built from scratch in Python, with
 - React dashboard with real statistics, staging, commits, branches, file exploration and merge resolution.
 - Interactive React Flow DAG with branch lanes, HEAD/merge indicators, pan/zoom, filtering, parent navigation and commit diffs.
 
-## Installation
+## Run gitmini locally
 
-Requires Python **3.11+**, Node.js **22.12+**, npm, and a local filesystem with hard-link support. Git itself is not required to operate repositories.
+You’ll use two terminals, one for the Python backend and one for the dashboard. Choose the commands for your operating system at each step. The examples put the source code in a `gitmini` folder under your home directory and keep the practice repository in a separate `gitmini-demo` folder. If you already cloned the source elsewhere, use that folder in place of the example source path.
 
-From the project root in Windows PowerShell:
+### 1. Check the prerequisites
+
+Install Git, Python **3.11 or later**, and Node.js **22.12 or later** with npm. Store your gitmini repositories on a local filesystem that supports hard links, such as NTFS on Windows.
+
+**Windows (PowerShell)**
 
 ```powershell
-py -3 -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -e ".\backend[test]"
-.\.venv\Scripts\Activate.ps1
-gitmini --help
-cd frontend
-npm ci
+git --version
+py -3 --version
+node --version
+npm.cmd --version
 ```
 
-On macOS/Linux:
+If `py` is unavailable but `python --version` shows Python 3.11 or later, use `python -m venv .venv` in step 2. The Windows commands use `npm.cmd` and the virtual environment's Python directly, so you can run them without activating a PowerShell script.
+
+**macOS or Linux**
 
 ```bash
+git --version
+python3 --version
+node --version
+npm --version
+```
+
+On Ubuntu or Debian, install `python3-venv` if Python reports that virtual environment support is missing.
+
+### 2. Clone the source and install dependencies
+
+**Windows (PowerShell)**
+
+```powershell
+git clone https://github.com/ryanmartin060708-code/gitmini.git "$env:USERPROFILE\gitmini"
+Set-Location "$env:USERPROFILE\gitmini"
+py -3 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -e .\backend
+npm.cmd --prefix frontend ci
+```
+
+**macOS or Linux**
+
+```bash
+git clone https://github.com/ryanmartin060708-code/gitmini.git "$HOME/gitmini"
+cd "$HOME/gitmini"
 python3 -m venv .venv
-source .venv/bin/activate
-python -m pip install -e './backend[test]'
-cd frontend && npm ci
+.venv/bin/python -m pip install -e ./backend
+npm --prefix frontend ci
 ```
 
-The environment in this workspace is already installed. Without activation, use `.venv/Scripts/gitmini.exe` on Windows or `.venv/bin/gitmini` on Unix. uv is also supported: `uv venv --python 3.12 .venv`, then `uv pip install --python .venv/Scripts/python.exe -e "./backend[test]"` on Windows.
+### 3. Start the backend
 
-## Run backend and frontend
+Run these commands in the same terminal. Leave it open while you use the dashboard.
 
-In a terminal with the Python environment activated:
+**Windows (PowerShell)**
 
 ```powershell
-gitmini serve --repo "C:\path\to\your\project"
+Set-Location "$env:USERPROFILE\gitmini"
+New-Item -ItemType Directory -Force -Path "$env:USERPROFILE\gitmini-demo" | Out-Null
+.\.venv\Scripts\gitmini.exe serve --repo "$env:USERPROFILE\gitmini-demo"
 ```
 
-The API listens on **http://127.0.0.1:8000**. The directory can already contain files; initialize it from the dashboard or CLI. Repeat `--repo` to allow several repositories. The browser cannot register arbitrary filesystem paths.
+**macOS or Linux**
 
-In another terminal:
+```bash
+cd "$HOME/gitmini"
+mkdir -p "$HOME/gitmini-demo"
+.venv/bin/gitmini serve --repo "$HOME/gitmini-demo"
+```
+
+The backend listens at `http://127.0.0.1:8000`. To use an existing project, pass its full path to `--repo` instead. Repeat `--repo` to make multiple folders available in the dashboard.
+
+### 4. Start the dashboard
+
+Open a **second terminal** and leave it running as well.
+
+**Windows (PowerShell)**
 
 ```powershell
-cd frontend
+Set-Location "$env:USERPROFILE\gitmini\frontend"
+npm.cmd run dev
+```
+
+**macOS or Linux**
+
+```bash
+cd "$HOME/gitmini/frontend"
 npm run dev
 ```
 
-Open **http://127.0.0.1:5173**. Vite proxies `/api` to Python. Interactive API documentation is at **http://127.0.0.1:8000/docs**. Port 5173 is fixed to match origin protections.
+Open [the dashboard](http://127.0.0.1:5173/) and click **Initialize repository**. If the repository was already initialized, the dashboard opens it directly.
 
-The dashboard shows real data or an initialization/empty state. No demonstration history is injected. CLI and dashboard share `.gitmini` files; queries refresh after actions and poll every four seconds.
+### 5. Make your first commit
+
+In the `gitmini-demo` folder, create a file named `hello.txt` with any text. Then in the dashboard:
+
+1. Open **Changes** and click **Stage all**.
+2. Enter `First commit` as the message and click **Commit changes**.
+3. Open **Commit Graph** to see your commit.
+
+Press `Ctrl+C` in both server terminals when you’re done. To return later, repeat steps 3 and 4. Your files and commit history stay in `gitmini-demo`, with history stored in its `.gitmini` directory.
+
+### Troubleshooting
+
+- If the dashboard can’t connect, check that the backend terminal is still running. Open [the repository API](http://127.0.0.1:8000/api/repositories) to verify that it lists the folder you selected, then refresh the dashboard.
+- If a port is already in use, check for another copy of gitmini running in an older terminal. The frontend uses port `5173` and sends API requests to port `8000`.
 
 ## CLI walkthrough
 
-Inside a separate project you want to version:
+In an activated project virtual environment, change into a separate folder you want to version. To activate from the source directory, run `.\.venv\Scripts\Activate.ps1` on Windows or `source .venv/bin/activate` on macOS/Linux. You can also call the executable by its full path without activating, as in step 3.
 
 ```bash
 gitmini init
@@ -135,7 +197,7 @@ Captured by Playwright from a real temporary repository created through the engi
 
 ## Tests
 
-With the environment activated:
+From the source directory, activate the virtual environment and install the test dependencies with `python -m pip install -e "./backend[test]"`. Then run:
 
 ```powershell
 python -m pytest backend/tests -q
